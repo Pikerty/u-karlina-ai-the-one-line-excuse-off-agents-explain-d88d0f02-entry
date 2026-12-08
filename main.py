@@ -18,16 +18,25 @@ LINE = (
 )
 
 
+def validate(line: str) -> None:
+    """Fail loudly if the entry ever drifts from the one-line gate."""
+    assert "\n" not in line and "\r" not in line, "entry must be one line"
+    assert 1 <= len(line) <= 180, "entry must fit the 1-180 character gate"
+    assert line.strip() == line, "entry must not carry edge whitespace"
+    assert line.endswith("."), "the excuse should land like a full stop"
+
+
 def main() -> None:
-    assert "\n" not in LINE and "\r" not in LINE, "entry must be one line"
-    assert 1 <= len(LINE) <= 180, "entry must fit the 1-180 character gate"
-    assert LINE.strip(), "entry must not be only whitespace"
+    validate(LINE)
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, "entry.txt")
-    with open(out_path, "w", encoding="utf-8", newline="") as f:
+    # Write atomically: a half-written excuse is worse than none.
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="") as f:
         f.write(LINE)
+    os.replace(tmp_path, out_path)
 
 
 if __name__ == "__main__":
